@@ -8,7 +8,15 @@ import Foundation
 /// saver, and going by that made the desktop animate. So only macOS itself counts here: the
 /// session lock state, and the lock and screen saver announcements. Used on `Stage.queue`.
 final class Presence {
-    /// Set by the tests, which run on an unlocked Mac.
+    private let readLock: () -> Bool?
+    init(readLock: @escaping () -> Bool? = {
+        guard let info = CGSessionCopyCurrentDictionary() as? [String: Any] else { return nil }
+        return info["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }) {
+        self.readLock = readLock
+    }
+
+    /// Used by the surface lifecycle tests.
     var override: Bool?
     private(set) var saver = false          // the screen saver is on
     private var lockedHint = false          // relied on only where the session state is hidden
@@ -62,11 +70,7 @@ final class Presence {
         guard now - checked >= 1 else { return session }
         checked = now
         let was = session
-        if let info = CGSessionCopyCurrentDictionary() as? [String: Any] {
-            session = info["CGSSessionScreenIsLocked"] as? Bool ?? false
-        } else {
-            session = nil
-        }
+        session = readLock()
         if was == true, session == false { saver = false; lockedHint = false }      // just unlocked
         return session
     }

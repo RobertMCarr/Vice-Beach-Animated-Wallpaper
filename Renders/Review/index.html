@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palma / Art direction review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1900px;padding:3vw;background:#13171d;color:#fbf4e9;font:16px/1.55 system-ui}h1{font-size:clamp(25px,3.3vw,60px);letter-spacing:-.045em;line-height:1.05;margin:12px 0}small,figcaption{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:#9fcec7}p{max-width:78ch;color:#c7cbd0}figure{margin:0;min-width:0}section{display:grid;gap:14px;grid-template-columns:1fr 1fr}figcaption{margin:8px 0}div.view{aspect-ratio:1.6;overflow:hidden;background:#252832}img{width:100%;display:block;transform-origin:0 0}button,a{font:inherit;font-size:14px;cursor:pointer;border:1px solid #475057;color:inherit;background:transparent;padding:7px 13px;border-radius:6px;text-decoration:none}button[aria-pressed=true]{color:#181a20;background:#a4ded1;border-color:#a4ded1}nav{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}h2{font-weight:550;letter-spacing:-.025em;margin:18px 0 5px}p{margin:8px 0 18px}a{display:inline-block}a:hover,button:hover{border-color:white}@media(max-width:760px){section{grid-template-columns:1fr}body{padding:16px}}
+</style>
+<small>Palma Motel &nbsp; / &nbsp; Art direction review</small>
+<h1>After the rain</h1>
+<p>Compare the concept with frames from the native preview. Choose a detail to see the same subject in each composition.</p>
+<nav id="areas" aria-label="Detail"></nav>
+<section>
+<figure><figcaption>Original concept</figcaption><div class="view"><img id="ref" alt="Original Palma Motel concept" src="../../Concepts/Palma.png"></div></figure>
+<figure><figcaption id="label"></figcaption><div class="view"><img id="current" alt="Current animation frame"></div></figure>
+</section>
+<nav id="times" aria-label="Preview time"></nav>
+<article aria-live="polite"><h2 id="heading"></h2><p id="note"></p></article>
+<a href="revision.html">Compare revised scene</a> <a href="../../Concepts/TiltShift.png">Tilt-shift studies</a> <a href="../Palma.mp4">Play animation</a>
+<script>
+const byId=id=>document.getElementById(id);
+const reviews=[
+['Full frame',1,[0,0],[0,0],'Give the motel a street address','The reference leads from pink glass to turquoise water to a wet street. The current scene ends at a straight slab edge. Keep the coupe and curved façade. Open a pedestrian route along the front and right sides.'],
+['Street corner',2.5,[.48,.6],[.52,.6],'Build the missing sidewalk','Set the fence back. Add joints, a rounded curb return, a sloped ramp, a drain and small puddles that follow the gutter. Keep a clear strip of dark road beyond the reflections.'],
+['Lobby',2.8,[0,.30],[.018,.22],'Let the eye travel through the doors','The concept shows a lit room behind fine neon lettering. Narrow the luminous stroke, expose the frame around each letter and give the entrance a visible reception desk, floor and warm light behind the glass.'],
+['Pool',2.6,[.33,.33],[.32,.34],'Make the water read as deep','Keep the ladder, grout and coping crisp. Separate the submerged tile pattern from moving light and reflected objects. Concentrate the strongest highlights near the three wall lamps.'],
+['Palms',2.3,[.14,.08],[.085,.03],'Separate the palms from the background','The reference has warm edges, fine gaps between leaflets and lit bark. The live crowns are dark against the building. Light the leaf undersides from the lobby and pool, and leave space around the sign.'],
+['Road reflections',2.8,[.05,.64],[.05,.64],'Break up the reflected lettering','The coupe silhouette is close. Extend the wet sheen from the entrance to the curb. Break the pink reflection with fine aggregate, smaller ripples and irregular dry islands.'],
+['Roof',2.65,[.13,0],[.16,0],'Show how water collects','Add seams, runoff around the condensers, damp patches at parapets and a narrow pink reflection. Keep the roof darker than the courtyard.']
+];
+function buttons(id,items,initial,choose){
+ const nav=byId(id);
+ items.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{[...nav.children].forEach((el,j)=>el.setAttribute('aria-pressed',i===j));choose(i)};nav.append(b)});
+ nav.children[initial].click()
+}
+buttons('times',['Noon','Sunset','Night','Dawn'],2,i=>{byId('current').src=i*6+'.jpg';byId('label').textContent='Metal preview / '+['Noon','Sunset','Night','Dawn'][i]+' · '+i*6+'s'});
+buttons('areas',reviews.map(a=>a[0]),0,i=>{const [,z,l,r,h,n]=reviews[i];for(const [id,[x,y]] of [['ref',l],['current',r]])byId(id).style.transform='scale('+z+') translate('+(-100*x)+'%,'+(-100*y)+'%)';byId('heading').textContent=h;byId('note').textContent=n});
+</script></html>

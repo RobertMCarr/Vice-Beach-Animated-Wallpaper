@@ -24,10 +24,15 @@ case $what in
     pkill -f "/$EXT_EXEC.appex/Contents/MacOS/" 2>/dev/null || true   # by path: killall may miss names over 16 characters
     killall WallpaperAgent 2>/dev/null || true
     sleep 2
-    open "$DEST_APP"      # macOS only uses an app's extension once the app has been opened; it opens Settings
+    open "$DEST_APP"      # macOS only uses an app's extension once the app has been opened
     echo
     echo "Installed. Choose \"$NAME\" in System Settings > Wallpaper, and under Screen Saver… too."
-    echo "Lock the screen (Control-Command-Q) to see it move."
+    echo "Choose Palma Motel, Marina or Random on Play in the $NAME app."
+    if [[ $DESKTOP == saver ]]; then
+      echo "Start the screen saver to see motion. The lock screen and desktop stay still."
+    else
+      echo "Lock the screen (Control-Command-Q) to see it move."
+    fi
     ;;
   saver)
     "$ROOT/build.sh" saver

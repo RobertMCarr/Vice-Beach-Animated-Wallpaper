@@ -24,7 +24,7 @@ for var in LOOP_SECONDS START_TIME TILE_TIME EASE_IN EASE_OUT; do
 done
 awk "BEGIN { exit !($LOOP_SECONDS > 0 && $EASE_IN >= 0.1 && $EASE_OUT >= 0.1) }" \
   || die "scene.conf: LOOP_SECONDS must be above 0, EASE_IN and EASE_OUT at least 0.1."
-[[ "${DESKTOP:-hold}" == hold || "${DESKTOP:-hold}" == move ]] || die "scene.conf: DESKTOP must be hold or move."
+[[ "${DESKTOP:-hold}" == hold || "${DESKTOP:-hold}" == move || "${DESKTOP:-hold}" == saver || "${DESKTOP:-hold}" == lock ]] || die "scene.conf: DESKTOP must be hold, move, lock or saver."
 DESKTOP=${DESKTOP:-hold}
 PHASES=${PHASES:-}
 
@@ -59,8 +59,26 @@ generate() {
 #define SCENE_TILE_TIME $(decimal "$TILE_TIME")
 #define SCENE_EASE_IN $(decimal "$EASE_IN")
 #define SCENE_EASE_OUT $(decimal "$EASE_OUT")
+#define SCENE_LOCK_MOTION $([[ $DESKTOP == lock ]] && echo 1 || echo 0)
+#define SCENE_SAVER_ONLY $([[ $DESKTOP == saver ]] && echo 1 || echo 0)
 #define SCENE_DESKTOP_MOVES $([[ $DESKTOP == move ]] && echo 1 || echo 0)
 E
+  if [[ -f "$ROOT/Scene/Motion/Palma.metal" ]]; then
+    {
+      echo "#define LOOP_SECONDS $(decimal "$LOOP_SECONDS")"
+      (cd "$ROOT" && sed '/^#include "Traffic.metal"/{
+        r Scene/Motion/Traffic.metal
+        d
+      }
+      /^#include "Canal.metal"/{
+        r Scene/Motion/Canal.metal
+        r Scene/Motion/Boats.metal
+        d
+      }' "$ROOT/Scene/Motion/Palma.metal")
+      cat "$ROOT/Scene/Marina/Marina.metal"
+    } > "$BUILD/gen/Scene.metal"
+    return
+  fi
   # One Metal source. The #line directives make compile errors point at Scene.glsl's own lines.
   {
     cat "$ENGINE/Shaders/Prelude.metal"
@@ -75,6 +93,24 @@ E
 
 # The browser preview: one self-contained HTML file with the scene and settings inlined.
 build_preview() {
+  if [[ -f "$ROOT/Scene/Motion/Palma.metal" ]]; then
+    cat > "$BUILD/preview.html" <<'HTML'
+<!doctype html><meta charset="utf-8"><title>Palma Motel & Marina</title>
+<style>body{margin:0;background:#101018}video{width:100vw;height:100vh;display:block}nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:flex;padding:4px;background:#17151cee;border-radius:22px}button{appearance:none;border:none;background:none;color:white;font:14px system-ui;padding:7px 16px;border-radius:20px;white-space:nowrap}button[aria-pressed=true]{background:#feab89;color:#211919}</style>
+<video autoplay loop muted controls playsinline></video>
+<nav><button>Palma Motel</button><button>Marina</button><button>Random on Play</button></nav>
+<script>
+const video=document.querySelector('video'),buttons=[...document.querySelectorAll('button')];
+function play(i){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ video.src='../Renders/'+((i===2?Math.random()<.5:i===1)?'Marina':'Palma')+'.mp4';
+ video.play();
+}
+buttons.forEach((b,i)=>b.onclick=()=>play(i));play(0);
+</script>
+HTML
+    return
+  fi
   local phases="" item label at
   local IFS=','
   for item in $PHASES; do
@@ -103,7 +139,7 @@ write_plist() {
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundlePackageType</key><string>$4</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>CFBundleVersion</key><string>$(date +%Y%m%d%H%M)</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>

@@ -28,6 +28,30 @@ private func caseName(_ value: Any) -> String {
     return mirror.displayStyle == .enum ? mirror.children.first?.label ?? "\(value)" : "\(value)"
 }
 
+// Keep the original identifier so existing Palma selections remain valid.
+enum Location: Int, CaseIterable {
+    case palma, marina, random
+    var key: String { SCENE_KEY + ["", "-marina", "-random"][rawValue] }
+    var label: String { ["Palma Motel", "Marina", "Random on Play"][rawValue] }
+    func usesMarina(seed: UInt32) -> Bool {
+        self == .marina || (self == .random && (seed & 1) == 1)
+    }
+
+    // WallpaperAgent can wrap the choice in either a descriptor or configuration.
+    // Only accept our own exact identifiers. Mode-only updates retain the choice.
+    static func read(_ value: Any, depth: Int = 0) -> Location? {
+        if let data = value as? Data {
+            return allCases.first { data == Data($0.key.utf8) }
+        }
+        if let key = value as? String { return allCases.first { $0.key == key } }
+        guard depth < 10 else { return nil }
+        for child in Mirror(reflecting: value).children {
+            if let match = read(child.value, depth: depth + 1) { return match }
+        }
+        return nil
+    }
+}
+
 /// The parts of a creation or update request that matter here.
 struct HostRequest {
     var size: CGSize?
@@ -35,9 +59,11 @@ struct HostRequest {
     var displayID: UInt32?
     var mode: String?
     var active: Bool?
+    var location: Location?
 
     init() {}
-    init(_ request: Any?) {
+    init(_ request: Any?, id: Any? = nil) {
+        location = request.flatMap { Location.read($0) } ?? id.flatMap { Location.read($0) }
         guard let request else { return }
         if let destination = field("destination", in: request) {
             size = field("size", in: destination) as? CGSize

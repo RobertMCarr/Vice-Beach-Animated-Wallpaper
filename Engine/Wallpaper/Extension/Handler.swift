@@ -14,8 +14,8 @@ final class Handler: NSObject {
     @objc(acquireWithId:request:reply:)
     func acquire(id: AnyObject?, request: AnyObject?, reply: @escaping Give) {
         onStage { stage in
-            guard let id = id.flatMap({ firstUUID(in: $0) }),
-                  let context = stage.acquire(id, request: HostRequest(request)),
+            guard let uuid = id.flatMap({ firstUUID(in: $0) }),
+                  let context = stage.acquire(uuid, request: HostRequest(request, id: id)),
                   let answer = makeRemoteContext(context) else { return reply(nil, unavailable) }
             reply(answer, nil)
         }
@@ -24,7 +24,7 @@ final class Handler: NSObject {
     @objc(updateWithId:request:reply:)
     func update(id: AnyObject?, request: AnyObject?, reply: @escaping Done) {
         onStage { stage in
-            if let id = id.flatMap({ firstUUID(in: $0) }) { stage.update(id, request: HostRequest(request)) }
+            if let uuid = id.flatMap({ firstUUID(in: $0) }) { stage.update(uuid, request: HostRequest(request, id: id)) }
             reply(nil)
         }
     }
@@ -55,7 +55,7 @@ final class Handler: NSObject {
         }
     }
 
-    // MARK: Not used: there is one choice, always on this Mac, with nothing to shuffle or migrate
+    // MARK: All choices are bundled locally
 
     @objc(isChoiceDownloadedWith:reply:)
     func isDownloaded(choice: AnyObject?, reply: @escaping (NSNumber?, NSError?) -> Void) { reply(true, nil) }

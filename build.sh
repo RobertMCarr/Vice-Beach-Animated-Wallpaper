@@ -18,6 +18,14 @@ case $what in all|preview|frame|saver|wallpaper) ;; *) die "usage: ./build.sh [p
 generate
 build_preview
 echo "Preview: $BUILD/preview.html"
+copy_scene() {
+  cp "$BUILD/gen/Scene.metal" "$1/"
+  if [[ -f "$ROOT/Scene/Motion/Palma.metal" ]]; then
+    mkdir -p "$1/Marina"
+    cp "$ROOT/Scene/Marina/"{day,sunset,blue,night,morning,lightning}.png "$ROOT/Scene/Marina/depth.bin" "$1/Marina/"
+    cp "$ROOT/Scene/Motion/"{day,afternoon,sunset,blue,night,predawn,dawn,morning,lightning,front-day,front-night,side-day,side-night,river-day,river-night}.png "$ROOT/Scene/Motion/"{fronds,depth,cars,boats}.bin "$1/"
+  fi
+}
 [[ $what == preview ]] && exit 0
 
 on_mac || die "Only the preview builds on this computer; the rest needs a Mac."
@@ -26,9 +34,13 @@ OBJC=(-fobjc-arc -O2 -Wall -I"$BUILD/gen" -I"$ENGINE/Common")
 
 # The scene drawn once by Metal, at the tile moment. Catches shader errors before anything else.
 build_frame() {
+  if [[ -f "$ROOT/Scene/Motion/Traffic.metal" ]]; then
+    xcrun clang -O2 "$ENGINE/Tools/check-traffic.c" -o "$BUILD/check-traffic"
+    "$BUILD/check-traffic"
+  fi
   xcrun clang "${OBJC[@]}" -mmacosx-version-min=12.0 -arch arm64 -arch x86_64 -framework Cocoa -framework Metal \
     "$ENGINE/Common/SCRenderer.m" "$ENGINE/Tools/render.m" -o "$BUILD/render"
-  cp "$BUILD/gen/Scene.metal" "$BUILD/Scene.metal"
+  copy_scene "$BUILD"
   "$BUILD/render" "$TILE_TIME" 1920 1080 "$BUILD/test-frame.png" || die "The scene did not render. The Metal error is above; its line numbers are Scene.glsl's."
   echo "Test frame: $BUILD/test-frame.png"
 }
@@ -42,7 +54,7 @@ build_saver() {
     -DSCRenderer="${SLUG}Renderer" -DSCSaverView="${SLUG}SaverView" \
     -framework Cocoa -framework Metal -framework QuartzCore -framework ScreenSaver \
     "$ENGINE/Common/SCRenderer.m" "$ENGINE/Saver/SCSaverView.m" -o "$contents/MacOS/$SLUG"
-  cp "$BUILD/gen/Scene.metal" "$contents/Resources/"
+  copy_scene "$contents/Resources"
   write_plist "$contents/Info.plist" "$SLUG" "$SAVER_ID" BNDL 12.0 "<key>NSPrincipalClass</key><string>${SLUG}SaverView</string>"
   codesign --force --sign - "$SAVER_BUNDLE"
   echo "Screensaver: $SAVER_BUNDLE"
@@ -62,7 +74,7 @@ build_wallpaper() {
   local swift sources file
   swift=(-sdk "$sdk" -O -swift-version 5 -import-objc-header "$w/Extension/Bridging.h"
          -Xcc -I"$ENGINE/Common" -Xcc -I"$BUILD/gen")
-  sources=()
+  sources=("$w/Picker.swift")
   for file in Clock Presence Surface Stage HostTypes Settings Handler Connection; do sources+=("$w/Extension/$file.swift"); done
   universal() { # output, then swiftc arguments
     local out="$1" arch; shift
@@ -76,9 +88,9 @@ build_wallpaper() {
   universal "$ext/MacOS/$EXT_EXEC" "${swift[@]}" -parse-as-library -application-extension -module-name SceneWallpaper \
     "${sources[@]}" "$w/Extension/Main.swift" -Xlinker -e -Xlinker _NSExtensionMain
   universal "$test/MacOS/WallpaperTest" "${swift[@]}" -module-name WallpaperTest "${sources[@]}" "$w/Test/main.swift"
-  universal "$app/MacOS/$SLUG" -sdk "$sdk" -O -swift-version 5 "$w/App/main.swift"
-  cp "$BUILD/gen/Scene.metal" "$ext/Resources/"
-  cp "$BUILD/gen/Scene.metal" "$test/Resources/"
+  universal "$app/MacOS/$SLUG" "${swift[@]}" "$w/Picker.swift" "$w/App/main.swift"
+  copy_scene "$ext/Resources"
+  copy_scene "$test/Resources"
 
   write_plist "$app/Info.plist" "$SLUG" "$APP_ID" APPL 26.0 ''
   write_plist "$ext/Info.plist" "$EXT_EXEC" "$EXT_ID" 'XPC!' 26.0 \
@@ -92,6 +104,12 @@ build_wallpaper() {
   codesign --verify --strict --deep "$APP_BUNDLE"
 
   "$test/MacOS/WallpaperTest" "$BUILD"
+  mkdir -p "$app/Resources"
+  for index in 0 1 2; do
+    cp "$BUILD/tile-$index-"*.png "$app/Resources/choice-$index.png"
+  done
+  codesign --force --sign "${SIGN:--}" --options runtime "$APP_BUNDLE"
+  codesign --verify --strict --deep "$APP_BUNDLE"
   echo "Wallpaper: $APP_BUNDLE"
 }
 

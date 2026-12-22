@@ -9,6 +9,7 @@ final class Surface {
     private static let widths: [CGFloat] = [1280, 1920, 2560, 3840]
 
     let contextID: UInt32
+    var location: Location = .palma { didSet { if oldValue != location { requestStill() } } }
     var mode = "default"
     var active = true
     var teardown: DispatchWorkItem?
@@ -25,7 +26,8 @@ final class Surface {
     /// When the scene should move. WallpaperAgent's presentation modes: "idle" is the screen
     /// saver, "locked" the lock screen, "default" the desktop.
     var wantsMotion: Bool {
-        active && (mode == "locked" || mode == "idle" || (SCENE_DESKTOP_MOVES != 0 && mode == "default"))
+        active && (mode == "idle" || (mode == "locked" && SCENE_SAVER_ONLY == 0)
+                   || (mode == "default" && SCENE_DESKTOP_MOVES != 0))
     }
 
     init?(renderer: SCRenderer, displayID: UInt32?, size: CGSize, scale: CGFloat) {
@@ -70,6 +72,8 @@ final class Surface {
         buffer.commit()
         needsStill = true
     }
+
+    func requestStill() { needsStill = true }
 
     /// The held frame: full resolution, full quality. Stays up without any further work.
     func drawStill(time: Float) {
@@ -124,13 +128,13 @@ final class Surface {
         return current
     }
 
-    /// Judges 45 frames at a time and steps resolution up or down.
+    /// Judges 30 frames at a time and steps resolution up or down.
     private func judge(_ seconds: Double) {
         gpuTimes.append(seconds)
-        guard gpuTimes.count >= 45 else { return }
+        guard gpuTimes.count >= 30 else { return }
         let average = gpuTimes.reduce(0, +) / Double(gpuTimes.count)
         gpuTimes.removeAll()
-        if average > 0.022, quality > 0 { ceiling = quality; quality -= 1 }
-        else if average < 0.007, quality + 1 < ceiling { quality += 1 }
+        if average > 0.014, quality > 0 { ceiling = quality; quality -= 1 }
+        else if average < 0.006, quality + 1 < ceiling { quality += 1 }
     }
 }

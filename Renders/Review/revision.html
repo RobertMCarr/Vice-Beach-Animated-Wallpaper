@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palma • After the rain</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1900px;padding:3vw;background:#10151d;color:#fbf4ef;font:16px/1.5 system-ui}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0}h1{font-size:clamp(27px,3vw,52px);letter-spacing:-.045em;margin:0 auto 0 0;line-height:1.1}small,figcaption{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9fcec7}p{color:#c3cbd2;margin:8px 0}figure{margin:0;min-width:0}section{display:grid;gap:14px;grid-template-columns:1fr 1fr}figcaption{margin:8px 0}div{aspect-ratio:1.6;overflow:hidden;background:#252832}img{width:100%;display:block;transform-origin:0 0}button,a{font:inherit;font-size:14px;cursor:pointer;border:1px solid #475057;color:inherit;background:transparent;padding:7px 13px;border-radius:6px;text-decoration:none}button[aria-pressed=true]{color:#181a20;background:#a4ded1;border-color:#a4ded1}a:hover,button:hover{border-color:white}@media(max-width:760px){section{grid-template-columns:1fr}body{padding:16px}}
+video{display:block;width:100%;max-height:74vh;background:#091017;object-fit:contain}
+</style>
+<small>Palma Motel &nbsp; / &nbsp; Native Metal</small>
+<header><h1>After the rain</h1><a href="../Palma.mp4">Open video</a><a href="sessions.png">Compare three runs</a><a href="water.mp4">Water close-ups</a><a href="wakes.mp4">Spray and wakes</a><a href="canal.mp4">Night boat close-ups</a><a href="garden.mp4">Garden wind</a><a href="steering.mp4">Parking at half speed</a><a href="fleet.png">Vehicle close-ups</a><a href="../../Concepts/TiltShift.png">Tilt-shift studies</a></header>
+<p>This recorded preview follows a fixed sequence. Each screen saver run gets new weather, road traffic and boat crossings.</p>
+<video id="loop" autoplay muted loop playsinline controls poster="new-0.jpg" src="../Palma.mp4" aria-label="Palma Motel, Camera A, 24-second day and night loop with a lightning flash"></video>
+<nav id="events" aria-label="Jump to weather or traffic"></nav>
+<nav id="compare" aria-label="Compare against"></nav>
+<section>
+<figure><figcaption id="leftTitle"></figcaption><div><img id="left" alt="Reference view"></div></figure>
+<figure><figcaption id="rightTitle"></figcaption><div><img id="right" alt="Revised Metal animation"></div></figure>
+</section>
+<nav id="time" aria-label="Lighting"></nav>
+<nav id="zoom" aria-label="Details"></nav>
+<p id="caption"></p>
+<script>
+const el=id=>document.getElementById(id);
+for (const [name,t] of [['Speedboat',1.6],['SUV',3.1],['Pickup',4.7],['Storm & pool',7.8],['Lightning',8.55],['Muscle car',8.8],['Pursuit',10.8],['Jet ski',7.6],['Yacht',14.9],['Departure',14.4],['Drizzle',15.3],['Dawn',19.9],['Convertible',20.5],['Speeder',21.5]]) {
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>{const film=el('loop');film.currentTime=t;film.play()};
+  el('events').append(button);
+}
+const hours=['Noon','Afternoon','Sunset','Blue hour','Night','Predawn','Dawn','Morning'];
+const areas=[
+['Full scene',1,0,0,0,0,'Camera A looks down at 25° through a 90 mm lens. Compare the height of the lobby and the size of the coupe against the roofline.'],
+['Corner',2.6,.48,.61,.5,.61,'Follow the curb around the sloped crossing, tactile tiles and drain.'],
+['Lobby',3,.04,.28,.02,.22,'The PALMA letters follow individual paths of bent neon tubing.'],
+['Planting',2.55,.14,.13,.12,.08,'The foreground palms have separate planting beds and the flower beds extend along the fence.'],
+['Pool',2.55,.32,.34,.32,.35,'The water now combines refracted light with overlapping rain ripples.'],
+['Reflections',2.7,.065,.625,.05,.62,'Compare the colored light on the car, sidewalk and wet street.']];
+let hour=4,zone=0,mode=0;
+function show(){
+  const [,z,x,y,px,py,text]=areas[zone];
+  el('left').src=mode?'../../Concepts/Palma.png':'ortho-'+hour*3+'.jpg';
+  el('leftTitle').textContent=mode?'Original concept':'Orthographic / '+hours[hour];
+  el('rightTitle').textContent='Camera A / '+hours[hour];
+  el('right').src='new-'+hour*3+'.jpg';
+  for(const [id,u,v] of [['left',mode?x:px,mode?y:py],['right',x,y]]) el(id).style.transform='scale('+z+') translate('+(-100*u)+'%,'+(-100*v)+'%)';
+  el('caption').textContent=text;
+}
+function buttons(id,labels,initial,change){
+ const nav=el(id);
+ labels.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{[...nav.children].forEach((child,j)=>child.setAttribute('aria-pressed',i===j));change(i);show()};nav.append(b)});
+ nav.children[initial].click()
+}
+buttons('compare',['Orthographic','Original concept'],0,i=>mode=i);
+buttons('time',hours,4,i=>hour=i);
+buttons('zoom',areas.map(a=>a[0]),0,i=>zone=i)
+</script></html>

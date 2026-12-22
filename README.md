@@ -1,8 +1,12 @@
-# macOS animated wallpaper and screen saver template
+# Vice Beach Animated Wallpaper
+
+Select **Vice Beach Animated Wallpaper** in **System Settings → Wallpaper** and **Screen Saver**. A single thumbnail is enough. Press **⌘ Space**, open **Vice Beach Animated Wallpaper**, then choose **Palma Motel**, **Marina** or **Random on Play**. [Production plan, native playback and rebuild guide](LOCATIONS.md) · [Palma preview](Renders/Palma.mp4) · [Marina preview](Renders/Marina.mp4)
+
+## Original macOS template notes
 
 Write one shader. Get three things from it:
 
-- **A wallpaper for macOS 26 and later** that works like Apple's Macintosh wallpaper. It moves on the lock screen and as the screen saver. When you unlock, it slows to a stop and holds that moment on the desktop. It appears in System Settings > Wallpaper, in both the wallpaper and the screen saver lists.
+- **A wallpaper for macOS 26 and later** that animates on the lock screen and during the screen saver. Unlocking freezes the last frame on the desktop. It appears in System Settings > Wallpaper, in both the wallpaper and the screen saver lists.
 - **A classic screen saver** (`.saver`) for macOS 12 and later. It only animates.
 - **A browser preview** with live reload, for working on the scene on any computer.
 
@@ -17,7 +21,7 @@ The engine is Neon Causeway's, which runs on macOS 27.2.1, with everything speci
 1. Edit `Scene/Scene.glsl`. Each time you save, the preview reloads. Compile errors appear on screen with their line numbers, and the last working version keeps running.
 2. Set the loop length, tile moment, easing and preview jump points in `scene.conf`.
 3. On the Mac, run `./build.sh`. It draws `build/test-frame.png` with Metal, which catches anything WebGL accepted and Metal does not. On macOS 26 or later it also builds the wallpaper and runs its tests.
-4. Run `./install.sh`, then choose the scene in System Settings > Wallpaper. Choose it again under **Screen Saver…**. Press Control-Command-Q to lock the screen and watch it move.
+4. Run `./install.sh`, then choose the scene in System Settings > Wallpaper. Choose it again under **Screen Saver…**. Start the screen saver to watch it move.
 
 When the template gets a fix, run `./update-scene.sh <scene folder>` from the template to copy its engine into a scene you made earlier. It leaves `Scene/` and `scene.conf` alone.
 
@@ -86,7 +90,7 @@ vec3 render(vec2 frag, vec2 res, float t, float n)
 | `START_TIME` | Where the clock starts the first time. Later it resumes from the moment it was holding |
 | `TILE_TIME` | The moment on the Settings tile and in `build/test-frame.png` |
 | `EASE_IN` / `EASE_OUT` | Seconds to reach full speed when the screen locks, and to stop when you unlock |
-| `DESKTOP` | `hold` freezes on the desktop, like the Macintosh wallpaper. `move` keeps moving, which costs battery |
+| `DESKTOP` | `lock` animates on lock and during the saver, freezing immediately on unlock. `saver` animates only during the screen saver and freezes immediately on wake. `hold` freezes on the desktop, like the Macintosh wallpaper. `move` keeps moving, which costs battery |
 | `PHASES` | Jump buttons in the preview: `"Dawn@0,Noon@135"` |
 
 Restart `./preview.sh` after changing `scene.conf`.

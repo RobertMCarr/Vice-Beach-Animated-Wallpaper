@@ -5,8 +5,8 @@
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
-        if (argc != 5) {
-            fprintf(stderr, "usage: render seconds width height file.png\n");
+        if (argc < 5 || argc > 7) {
+            fprintf(stderr, "usage: render seconds width height file.png [session-seed] [marina]\n");
             return 2;
         }
         NSString *me = [NSBundle.mainBundle.executablePath stringByResolvingSymlinksInPath];
@@ -14,6 +14,8 @@ int main(int argc, const char *argv[]) {
         SCRenderer *renderer = [[SCRenderer alloc] initWithShaderPath:shader];
         if (!renderer) return 1;
 
+        renderer.marina=argc==7 && !strcmp(argv[6],"marina");
+        if (argc >= 6) renderer.sessionSeed = (uint32_t)strtoul(argv[5],NULL,10);
         long width = atol(argv[2]), height = atol(argv[3]);
         if (width < 1 || height < 1 || width > 16384 || height > 16384) { fprintf(stderr, "bad size\n"); return 2; }
         CGImageRef image = [renderer newImageWithWidth:(NSUInteger)width height:(NSUInteger)height time:(float)atof(argv[1])];

@@ -5,11 +5,13 @@
 // The classic screensaver is loaded into a process shared with other savers, so build.sh
 // renames this class there (-DSCRenderer=<Slug>Renderer) to keep two scenes from clashing.
 
-// Every frame depends only on the scene time, so any process can draw any moment.
+// A saved scene time and session seed reproduce the exact frame.
 float SCSceneTime(NSDate *date);   // wall-clock time folded into 0..SCENE_LOOP_SECONDS
 
 @interface SCRenderer : NSObject
 @property (nonatomic, readonly) id<MTLDevice> device;
+@property (nonatomic) uint32_t sessionSeed;
+@property (nonatomic) BOOL marina;
 // Compiles Scene.metal from the bundle's Resources. Logs and returns nil on failure.
 - (instancetype)initWithBundle:(NSBundle *)bundle;
 - (instancetype)initWithShaderPath:(NSString *)path;

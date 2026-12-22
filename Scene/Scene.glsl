@@ -1,4 +1,4 @@
-// Isometric Animated Wallpaper: starts as a copy of the template scene.
+// Vice Beach Animated Wallpaper: starts as a copy of the template scene.
 //
 // The whole animation is one pure function: colour = render(pixel, resolution, time, samples).
 // This file is compiled twice, unchanged: as Metal on the Mac and as WebGL in the preview.

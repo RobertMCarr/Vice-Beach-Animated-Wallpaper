@@ -1,3 +1,4 @@
+#include <notify.h>
 #import <QuartzCore/QuartzCore.h>
 #import <bsm/libbsm.h>
 #import "SCRenderer.h"      // also brings in SceneConfig.h, whose SCENE_* values Swift sees as constants
